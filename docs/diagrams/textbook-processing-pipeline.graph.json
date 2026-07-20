@@ -1,0 +1,224 @@
+{
+  "direction": "LR",
+  "nodes": [
+    {
+      "id": "upload",
+      "label": "Textbook upload\nPDF, TIFF, PNG, JPEG",
+      "group": "ingestion",
+      "groupLabel": "1. Ingestion and Orchestration",
+      "style": "rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=13;",
+      "width": 170,
+      "height": 70
+    },
+    {
+      "id": "ingest_api",
+      "label": "Ingestion API\nvalidation, SHA-256, deduplication",
+      "group": "ingestion",
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontColor=#333333;fontSize=13;",
+      "width": 190,
+      "height": 80
+    },
+    {
+      "id": "temporal",
+      "label": "Temporal workflow\nretries, state, idempotency",
+      "group": "ingestion",
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#333333;fontSize=13;",
+      "width": 190,
+      "height": 80
+    },
+    {
+      "id": "preflight",
+      "label": "Document preflight\nfonts, scan quality, language, layout",
+      "group": "ingestion",
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#333333;fontSize=13;",
+      "width": 210,
+      "height": 80
+    },
+    {
+      "id": "router",
+      "label": "Page type and\nextraction profile?",
+      "group": "ingestion",
+      "style": "rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#333333;fontSize=13;",
+      "width": 170,
+      "height": 100
+    },
+    {
+      "id": "digital_profile",
+      "label": "Digital profile\nnative text + layout",
+      "group": "marker",
+      "groupLabel": "2. Marker Primary Extraction",
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontColor=#333333;fontSize=12;",
+      "width": 160,
+      "height": 70
+    },
+    {
+      "id": "scan_profile",
+      "label": "Scan profile\ndeskew + forced OCR",
+      "group": "marker",
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontColor=#333333;fontSize=12;",
+      "width": 160,
+      "height": 70
+    },
+    {
+      "id": "garbled_profile",
+      "label": "Garbled profile\nstrip layer + OCR",
+      "group": "marker",
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontColor=#333333;fontSize=12;",
+      "width": 160,
+      "height": 70
+    },
+    {
+      "id": "stem_profile",
+      "label": "STEM profile\ninline and display math",
+      "group": "marker",
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontColor=#333333;fontSize=12;",
+      "width": 170,
+      "height": 70
+    },
+    {
+      "id": "marker",
+      "label": "Marker converter\nOCR, reading order, tables, equations, images",
+      "group": "marker",
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#333333;fontStyle=1;fontSize=14;strokeWidth=2;",
+      "width": 240,
+      "height": 90
+    },
+    {
+      "id": "raw_evidence",
+      "label": "Raw extraction evidence\nJSON, polygons, page stats, assets, crops",
+      "group": "marker",
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=13;",
+      "width": 220,
+      "height": 80
+    },
+    {
+      "id": "adapter",
+      "label": "Parser adapter\nengine output to owned schema",
+      "group": "canonical",
+      "groupLabel": "3. Canonical Context Layer",
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#333333;fontSize=13;",
+      "width": 190,
+      "height": 80
+    },
+    {
+      "id": "canonical_elements",
+      "label": "Canonical elements\ntext, math, tables, figures, provenance",
+      "group": "canonical",
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#333333;fontSize=13;",
+      "width": 210,
+      "height": 80
+    },
+    {
+      "id": "context_finalizer",
+      "label": "Document finalizer\nhierarchy, cross-page joins, captions, references",
+      "group": "canonical",
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#333333;fontSize=13;",
+      "width": 230,
+      "height": 90
+    },
+    {
+      "id": "context_graph",
+      "label": "Context graph\nNEXT, CONTAINS, CAPTION_OF, CONTINUES",
+      "group": "canonical",
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#333333;fontStyle=1;fontSize=13;",
+      "width": 230,
+      "height": 80
+    },
+    {
+      "id": "quality_gate",
+      "label": "Automated quality\ngates passed?",
+      "group": "quality",
+      "groupLabel": "4. Quality and Recovery",
+      "style": "rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#333333;fontSize=13;",
+      "width": 180,
+      "height": 110
+    },
+    {
+      "id": "docling_fallback",
+      "label": "Docling fallback\nalternate page candidate + normalization",
+      "group": "quality",
+      "style": "rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#333333;fontSize=12;",
+      "width": 210,
+      "height": 80
+    },
+    {
+      "id": "human_review",
+      "label": "Human review\noverlay, compare, annotate",
+      "group": "quality",
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#333333;fontSize=12;",
+      "width": 190,
+      "height": 80
+    },
+    {
+      "id": "accepted",
+      "label": "Accepted document version\ncomplete, traceable, reproducible",
+      "group": "quality",
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#333333;fontStyle=1;fontSize=13;strokeWidth=2;",
+      "width": 220,
+      "height": 80
+    },
+    {
+      "id": "source_store",
+      "label": "Immutable source store\noriginals + page renders",
+      "group": "ingestion",
+      "style": "shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#333333;fontSize=13;",
+      "width": 190,
+      "height": 90
+    },
+    {
+      "id": "artifact_store",
+      "label": "S3-compatible object storage\nraw runs, assets, canonical bundles",
+      "group": "storage",
+      "groupLabel": "5. Production Storage",
+      "style": "shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#333333;fontSize=13;",
+      "width": 220,
+      "height": 100
+    },
+    {
+      "id": "postgres",
+      "label": "PostgreSQL\njobs, pages, elements, edges, quality",
+      "group": "storage",
+      "style": "shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#333333;fontSize=13;",
+      "width": 200,
+      "height": 100
+    },
+    {
+      "id": "future_apps",
+      "label": "Future LLM applications\nquizzes, tests, examples, doubts, maps, cards",
+      "group": "future",
+      "groupLabel": "Future Consumers (Out of Scope)",
+      "style": "rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#666666;fontSize=13;",
+      "width": 250,
+      "height": 90
+    }
+  ],
+  "edges": [
+    {"source": "upload", "target": "ingest_api", "label": "upload"},
+    {"source": "ingest_api", "target": "source_store", "label": "stream + hash"},
+    {"source": "ingest_api", "target": "temporal", "label": "start job"},
+    {"source": "source_store", "target": "preflight", "label": "immutable source URI"},
+    {"source": "temporal", "target": "preflight", "label": "orchestrate"},
+    {"source": "preflight", "target": "router", "label": "page signals"},
+    {"source": "router", "target": "marker", "label": "selected profile"},
+    {"source": "digital_profile", "target": "marker", "label": "configure"},
+    {"source": "scan_profile", "target": "marker", "label": "configure"},
+    {"source": "garbled_profile", "target": "marker", "label": "configure"},
+    {"source": "stem_profile", "target": "marker", "label": "configure"},
+    {"source": "marker", "target": "raw_evidence", "label": "JSON + assets"},
+    {"source": "raw_evidence", "target": "adapter", "label": "normalize"},
+    {"source": "raw_evidence", "target": "artifact_store", "label": "retain raw evidence"},
+    {"source": "adapter", "target": "canonical_elements", "label": "canonical v1"},
+    {"source": "canonical_elements", "target": "context_finalizer", "label": "document assembly"},
+    {"source": "context_finalizer", "target": "context_graph", "label": "typed relations"},
+    {"source": "context_graph", "target": "quality_gate", "label": "validate"},
+    {"source": "quality_gate", "target": "accepted", "label": "pass"},
+    {"source": "quality_gate", "target": "docling_fallback", "label": "low confidence"},
+    {"source": "quality_gate", "target": "human_review", "label": "ambiguous"},
+    {"source": "docling_fallback", "target": "human_review", "label": "compare candidates"},
+    {"source": "human_review", "target": "accepted", "label": "approve + annotate"},
+    {"source": "accepted", "target": "artifact_store", "label": "canonical bundles"},
+    {"source": "accepted", "target": "postgres", "label": "metadata + context graph"},
+    {"source": "artifact_store", "target": "future_apps", "label": "assets + source evidence"},
+    {"source": "postgres", "target": "future_apps", "label": "structured context"}
+  ]
+}
