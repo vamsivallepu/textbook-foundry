@@ -19,6 +19,7 @@ def test_upload_and_query_workflow(pipeline, sample_pdf: bytes) -> None:
     assert upload_response.status_code == 201
     uploaded = upload_response.json()
     assert uploaded["status"] == "accepted"
+    assert uploaded["asset_count"] == 0
 
     job_response = client.get(f"/v1/jobs/{uploaded['run_id']}")
     assert job_response.status_code == 200
@@ -29,3 +30,7 @@ def test_upload_and_query_workflow(pipeline, sample_pdf: bytes) -> None:
     )
     assert elements_response.status_code == 200
     assert elements_response.json()["items"]
+
+    assets_response = client.get(f"/v1/document-versions/{uploaded['document_version_id']}/assets")
+    assert assets_response.status_code == 200
+    assert assets_response.json()["items"] == []

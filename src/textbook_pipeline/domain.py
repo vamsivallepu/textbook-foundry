@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
@@ -109,10 +110,36 @@ class RawPage(BaseModel):
     properties: dict[str, Any] = Field(default_factory=dict)
 
 
+class RawAsset(BaseModel):
+    id: str
+    block_id: str
+    page_index: int
+    media_type: str
+    sha256: str
+    byte_size: int
+    data: bytes | None = Field(default=None, exclude=True, repr=False)
+    uri: str | None = None
+    bbox: BoundingBox | None = None
+    properties: dict[str, Any] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_binary_metadata(self) -> RawAsset:
+        if self.data is None:
+            if not self.uri:
+                raise ValueError("raw asset requires data or an externalized uri")
+            return self
+        if self.byte_size != len(self.data):
+            raise ValueError("raw asset byte_size does not match data")
+        if self.sha256 != hashlib.sha256(self.data).hexdigest():
+            raise ValueError("raw asset sha256 does not match data")
+        return self
+
+
 class RawDocument(BaseModel):
     engine: str
     engine_version: str
     pages: list[RawPage]
+    assets: list[RawAsset] = Field(default_factory=list)
     raw_payload: dict[str, Any] = Field(default_factory=dict)
     metadata: dict[str, Any] = Field(default_factory=dict)
 
@@ -147,6 +174,21 @@ class SourceProvenance(BaseModel):
     engine_version: str
     raw_block_id: str
     run_id: str
+
+
+class CanonicalAsset(BaseModel):
+    id: str
+    document_version_id: str
+    page_id: str
+    page_index: int
+    role: str
+    media_type: str
+    uri: str
+    sha256: str
+    byte_size: int
+    bbox_norm: BoundingBox | None = None
+    source: SourceProvenance
+    properties: dict[str, Any] = Field(default_factory=dict)
 
 
 class CanonicalElement(BaseModel):
@@ -195,6 +237,7 @@ class DocumentBundle(BaseModel):
     created_at: datetime = Field(default_factory=utc_now)
     pages: list[CanonicalPage]
     elements: list[CanonicalElement]
+    assets: list[CanonicalAsset] = Field(default_factory=list)
     edges: list[CanonicalEdge]
     quality_issues: list[QualityIssue] = Field(default_factory=list)
     status: RunStatus

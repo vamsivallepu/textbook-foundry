@@ -44,3 +44,25 @@ def test_pipeline_rejects_non_pdf(pipeline) -> None:
         assert "PDF" in str(error)
     else:
         raise AssertionError("non-PDF upload should be rejected")
+
+
+def test_pipeline_reuses_version_for_identical_source(pipeline, sample_pdf: bytes) -> None:
+    textbook_id = pipeline.create_textbook("Retryable")
+
+    first = pipeline.process_upload(
+        textbook_id=textbook_id,
+        data=sample_pdf,
+        filename="first-name.pdf",
+        media_type="application/pdf",
+        engine_name="pymupdf",
+    )
+    second = pipeline.process_upload(
+        textbook_id=textbook_id,
+        data=sample_pdf,
+        filename="second-name.pdf",
+        media_type="application/pdf",
+        engine_name="pymupdf",
+    )
+
+    assert second.document_version_id == first.document_version_id
+    assert second.run_id != first.run_id

@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     marker_force_ocr: bool = False
     marker_strip_existing_ocr: bool = False
     marker_use_llm: bool = False
+    marker_device: Literal["cpu", "cuda", "mps"] | None = None
+    marker_model_cache_dir: Path = Path("~/.cache/datalab/models")
 
 
 @lru_cache

@@ -69,6 +69,7 @@ def create_app(
             "status": bundle.status,
             "page_count": len(bundle.pages),
             "element_count": len(bundle.elements),
+            "asset_count": len(bundle.assets),
             "quality_issue_count": len(bundle.quality_issues),
         }
 
@@ -117,6 +118,13 @@ def create_app(
             "limit": limit,
             "offset": offset,
         }
+
+    @app.get("/v1/document-versions/{version_id}/assets")
+    def list_assets(version_id: str) -> dict[str, Any]:
+        processor = get_service()
+        if processor.repository.get_version(version_id) is None:
+            raise HTTPException(status_code=404, detail="document version not found")
+        return {"items": processor.repository.list_assets(version_id)}
 
     return app
 

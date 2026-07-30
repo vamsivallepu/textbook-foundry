@@ -7,7 +7,7 @@ from pathlib import Path
 
 from textbook_pipeline.config import Settings
 from textbook_pipeline.domain import DocumentBundle, RunStatus
-from textbook_pipeline.normalize import normalize_document
+from textbook_pipeline.normalize import asset_id_for, normalize_document
 from textbook_pipeline.parsers import MarkerEngine, PyMuPDFEngine
 from textbook_pipeline.preflight import inspect_pdf
 from textbook_pipeline.quality import evaluate_quality
@@ -75,6 +75,22 @@ class ProcessingPipeline:
             extraction_engine = self._engine(engine_key)
             self.repository.update_run(run.id, RunStatus.EXTRACTING)
             raw = extraction_engine.extract(data, filename, preflight)
+            for asset in raw.assets:
+                if asset.data is None:
+                    raise ValueError(f"raw asset has no binary data: {asset.id}")
+                asset_id = asset_id_for(version.id, asset.id, asset.sha256)
+                extension = {
+                    "image/jpeg": ".jpg",
+                    "image/png": ".png",
+                    "image/gif": ".gif",
+                    "image/webp": ".webp",
+                }.get(asset.media_type, ".bin")
+                asset_key = f"documents/{version.id}/assets/{asset_id}/original{extension}"
+                asset.uri = self.object_store.put_bytes(
+                    asset_key,
+                    asset.data,
+                    asset.media_type,
+                )
             raw_key = f"runs/{run.id}/engine/raw.json"
             self.object_store.put_bytes(
                 raw_key,
@@ -103,7 +119,7 @@ class ProcessingPipeline:
                     "raw_extraction_uri": self._uri_for(raw_key),
                 }
             )
-            canonical_key = f"documents/{version.id}/canonical/document.v1.json"
+            canonical_key = f"documents/{version.id}/runs/{run.id}/canonical/document.v1.json"
             canonical_uri = self.object_store.put_bytes(
                 canonical_key,
                 bundle.model_dump_json(indent=2).encode(),
@@ -123,9 +139,10 @@ class ProcessingPipeline:
                 "status": bundle.status,
                 "page_count": len(bundle.pages),
                 "element_count": len(bundle.elements),
+                "asset_count": len(bundle.assets),
                 "quality_issue_count": len(bundle.quality_issues),
             }
-            manifest_key = f"documents/{version.id}/canonical/manifest.json"
+            manifest_key = f"documents/{version.id}/runs/{run.id}/canonical/manifest.json"
             manifest_uri = self.object_store.put_bytes(
                 manifest_key,
                 json.dumps(manifest, indent=2, default=str).encode(),
@@ -145,6 +162,8 @@ class ProcessingPipeline:
                 force_ocr=self.settings.marker_force_ocr,
                 strip_existing_ocr=self.settings.marker_strip_existing_ocr,
                 use_llm=self.settings.marker_use_llm,
+                device=self.settings.marker_device,
+                model_cache_dir=self.settings.marker_model_cache_dir,
             )
         raise ValueError(f"unknown extraction engine: {name}")
 

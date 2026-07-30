@@ -8,7 +8,7 @@ services:
       POSTGRES_USER: textbook
       POSTGRES_PASSWORD: textbook
     ports:
-      - "55432:5432"
+      - "127.0.0.1:55432:5432"
     volumes:
       - textbook-postgres:/var/lib/postgresql/data
     healthcheck:
@@ -43,7 +43,7 @@ services:
       POSTGRES_PWD: temporal
       POSTGRES_SEEDS: temporal-postgres
     ports:
-      - "7233:7233"
+      - "127.0.0.1:7233:7233"
     healthcheck:
       test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "temporal:7233"]
       interval: 10s

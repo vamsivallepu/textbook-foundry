@@ -7,6 +7,7 @@ from uuid import uuid4
 from sqlalchemy import delete, select
 
 from textbook_pipeline.database import (
+    AssetRecord,
     Database,
     DocumentVersionRecord,
     ElementEdgeRecord,
@@ -47,24 +48,34 @@ class Repository:
         media_type: str,
         engine: str,
     ) -> tuple[DocumentVersionRecord, ProcessingRunRecord]:
-        version = DocumentVersionRecord(
-            id=new_id(),
-            textbook_id=textbook_id,
-            source_sha256=source_sha256,
-            source_uri=source_uri,
-            filename=filename,
-            media_type=media_type,
-            status=RunStatus.RECEIVED,
-        )
-        run = ProcessingRunRecord(
-            id=new_id(),
-            document_version_id=version.id,
-            engine=engine,
-            status=RunStatus.RECEIVED,
-        )
-        version.active_run_id = run.id
         with self.database.session() as session:
-            session.add_all([version, run])
+            version = session.scalar(
+                select(DocumentVersionRecord).where(
+                    DocumentVersionRecord.textbook_id == textbook_id,
+                    DocumentVersionRecord.source_sha256 == source_sha256,
+                )
+            )
+            if version is None:
+                version = DocumentVersionRecord(
+                    id=new_id(),
+                    textbook_id=textbook_id,
+                    source_sha256=source_sha256,
+                    source_uri=source_uri,
+                    filename=filename,
+                    media_type=media_type,
+                    status=RunStatus.RECEIVED,
+                )
+                session.add(version)
+                session.flush()
+            run = ProcessingRunRecord(
+                id=new_id(),
+                document_version_id=version.id,
+                engine=engine,
+                status=RunStatus.RECEIVED,
+            )
+            version.active_run_id = run.id
+            version.status = RunStatus.RECEIVED
+            session.add(run)
         return version, run
 
     def update_run(
@@ -109,6 +120,11 @@ class Repository:
                 )
             )
             session.execute(
+                delete(AssetRecord).where(
+                    AssetRecord.document_version_id == bundle.document_version_id
+                )
+            )
+            session.execute(
                 delete(PageRecord).where(
                     PageRecord.document_version_id == bundle.document_version_id
                 )
@@ -125,6 +141,24 @@ class Repository:
                         payload=page.model_dump(mode="json"),
                     )
                     for page in bundle.pages
+                ]
+            )
+            session.flush()
+            session.add_all(
+                [
+                    AssetRecord(
+                        id=asset.id,
+                        document_version_id=bundle.document_version_id,
+                        page_id=asset.page_id,
+                        page_index=asset.page_index,
+                        role=asset.role,
+                        media_type=asset.media_type,
+                        uri=asset.uri,
+                        sha256=asset.sha256,
+                        byte_size=asset.byte_size,
+                        payload=asset.model_dump(mode="json"),
+                    )
+                    for asset in bundle.assets
                 ]
             )
             session.add_all(
@@ -197,5 +231,14 @@ class Repository:
                 .order_by(ElementRecord.page_index, ElementRecord.reading_order)
                 .limit(limit)
                 .offset(offset)
+            )
+            return [record.payload for record in session.scalars(statement)]
+
+    def list_assets(self, version_id: str) -> list[dict[str, Any]]:
+        with self.database.session() as session:
+            statement = (
+                select(AssetRecord)
+                .where(AssetRecord.document_version_id == version_id)
+                .order_by(AssetRecord.page_index, AssetRecord.id)
             )
             return [record.payload for record in session.scalars(statement)]

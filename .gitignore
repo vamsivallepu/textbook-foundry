@@ -6,8 +6,8 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .coverage
+.cache/
 htmlcov/
 data/
 dist/
 build/
-

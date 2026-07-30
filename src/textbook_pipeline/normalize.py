@@ -5,6 +5,7 @@ import unicodedata
 from uuid import NAMESPACE_URL, uuid5
 
 from textbook_pipeline.domain import (
+    CanonicalAsset,
     CanonicalEdge,
     CanonicalElement,
     CanonicalPage,
@@ -37,6 +38,10 @@ def _stable_id(*parts: object) -> str:
     return str(uuid5(NAMESPACE_URL, "|".join(str(part) for part in parts)))
 
 
+def asset_id_for(document_version_id: str, source_asset_id: str, sha256: str) -> str:
+    return _stable_id(document_version_id, "asset", source_asset_id, sha256)
+
+
 def normalize_text(value: str) -> str:
     return re.sub(r"\s+", " ", unicodedata.normalize("NFC", value)).strip()
 
@@ -51,13 +56,54 @@ def normalize_document(
 ) -> DocumentBundle:
     pages: list[CanonicalPage] = []
     elements: list[CanonicalElement] = []
+    assets: list[CanonicalAsset] = []
     edges: list[CanonicalEdge] = []
+    page_ids = {
+        raw_page.index: _stable_id(document_version_id, "page", raw_page.index)
+        for raw_page in raw.pages
+    }
+    asset_ids_by_source: dict[str, str] = {}
+    for raw_asset in raw.assets:
+        if not raw_asset.uri:
+            raise ValueError(f"raw asset has not been externalized: {raw_asset.id}")
+        raw_page = next(
+            (page for page in raw.pages if page.index == raw_asset.page_index),
+            None,
+        )
+        if raw_page is None:
+            raise ValueError(f"raw asset references unknown page: {raw_asset.page_index}")
+        asset_id = asset_id_for(document_version_id, raw_asset.id, raw_asset.sha256)
+        asset_ids_by_source[raw_asset.id] = asset_id
+        assets.append(
+            CanonicalAsset(
+                id=asset_id,
+                document_version_id=document_version_id,
+                page_id=page_ids[raw_asset.page_index],
+                page_index=raw_asset.page_index,
+                role=str(raw_asset.properties.get("source_block_type", "image")).lower(),
+                media_type=raw_asset.media_type,
+                uri=raw_asset.uri,
+                sha256=raw_asset.sha256,
+                byte_size=raw_asset.byte_size,
+                bbox_norm=raw_asset.bbox.normalized(raw_page.width, raw_page.height)
+                if raw_asset.bbox
+                else None,
+                source=SourceProvenance(
+                    engine=raw.engine,
+                    engine_version=raw.engine_version,
+                    raw_block_id=raw_asset.block_id,
+                    run_id=run_id,
+                ),
+                properties=raw_asset.properties,
+            )
+        )
     previous_element_id: str | None = None
     current_heading_id: str | None = None
     section_path: list[str] = []
     reading_order = 0
     for raw_page in sorted(raw.pages, key=lambda page: page.index):
-        page_id = _stable_id(document_version_id, "page", raw_page.index)
+        page_id = page_ids[raw_page.index]
+        page_visual_ids: list[str] = []
         page = CanonicalPage(
             id=page_id,
             index=raw_page.index,
@@ -95,6 +141,11 @@ def normalize_document(
                 if block.bbox
                 else None,
                 confidence=block.confidence,
+                asset_ids=[
+                    asset_ids_by_source[source_id]
+                    for source_id in block.properties.get("image_keys", [])
+                    if source_id in asset_ids_by_source
+                ],
                 source=SourceProvenance(
                     engine=raw.engine,
                     engine_version=raw.engine_version,
@@ -105,6 +156,13 @@ def normalize_document(
             )
             elements.append(element)
             page.element_ids.append(element_id)
+            if element_type in {
+                ElementType.EQUATION,
+                ElementType.FIGURE,
+                ElementType.IMAGE,
+                ElementType.TABLE,
+            }:
+                page_visual_ids.append(element_id)
             if previous_element_id:
                 edges.append(
                     CanonicalEdge(
@@ -133,6 +191,21 @@ def normalize_document(
                         target_id=element_id,
                     )
                 )
+            if element_type == ElementType.CAPTION and page_visual_ids:
+                target_id = page_visual_ids[-1]
+                edges.append(
+                    CanonicalEdge(
+                        id=_stable_id(
+                            document_version_id,
+                            EdgeType.CAPTION_OF,
+                            element_id,
+                            target_id,
+                        ),
+                        edge_type=EdgeType.CAPTION_OF,
+                        source_id=element_id,
+                        target_id=target_id,
+                    )
+                )
             previous_element_id = element_id
             reading_order += 1
         pages.append(page)
@@ -143,6 +216,7 @@ def normalize_document(
         source_uri=source_uri,
         pages=pages,
         elements=elements,
+        assets=assets,
         edges=edges,
         status=RunStatus.RECONCILING,
         metadata={

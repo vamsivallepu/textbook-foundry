@@ -99,6 +99,23 @@ class ElementRecord(Base):
     payload: Mapped[dict[str, Any]] = mapped_column(JSON)
 
 
+class AssetRecord(Base):
+    __tablename__ = "assets"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    document_version_id: Mapped[str] = mapped_column(
+        ForeignKey("document_versions.id", ondelete="CASCADE"), index=True
+    )
+    page_id: Mapped[str] = mapped_column(ForeignKey("pages.id", ondelete="CASCADE"), index=True)
+    page_index: Mapped[int] = mapped_column(Integer, index=True)
+    role: Mapped[str] = mapped_column(String(60), index=True)
+    media_type: Mapped[str] = mapped_column(String(100))
+    uri: Mapped[str] = mapped_column(Text)
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    byte_size: Mapped[int] = mapped_column(Integer)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
 class ElementEdgeRecord(Base):
     __tablename__ = "element_edges"
 
