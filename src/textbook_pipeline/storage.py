@@ -50,6 +50,7 @@ class S3ObjectStore:
         region: str,
     ) -> None:
         self.bucket = bucket
+        self.region = region
         self.client = boto3.client(
             "s3",
             endpoint_url=endpoint_url,
@@ -61,8 +62,14 @@ class S3ObjectStore:
     def ensure_bucket(self) -> None:
         try:
             self.client.head_bucket(Bucket=self.bucket)
-        except self.client.exceptions.ClientError:
-            self.client.create_bucket(Bucket=self.bucket)
+        except self.client.exceptions.ClientError as error:
+            status = error.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+            if status != 404:
+                raise
+            arguments: dict[str, object] = {"Bucket": self.bucket}
+            if self.region != "us-east-1":
+                arguments["CreateBucketConfiguration"] = {"LocationConstraint": self.region}
+            self.client.create_bucket(**arguments)
 
     def put_bytes(self, key: str, data: bytes, content_type: str) -> str:
         safe = str(_safe_key(key))

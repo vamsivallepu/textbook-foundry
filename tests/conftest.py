@@ -30,6 +30,8 @@ def sample_pdf() -> bytes:
 def settings(tmp_path: Path) -> Settings:
     return Settings(
         database_url=f"sqlite+pysqlite:///{tmp_path / 'pipeline.db'}",
+        database_secret_arn=None,
+        auto_create_schema=True,
         object_store_backend="file",
         object_store_root=tmp_path / "objects",
         default_engine="pymupdf",

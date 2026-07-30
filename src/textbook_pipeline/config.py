@@ -13,6 +13,12 @@ class Settings(BaseSettings):
     )
 
     database_url: str = "sqlite+pysqlite:///./data/pipeline.db"
+    database_secret_arn: str | None = None
+    database_secret_region: str | None = None
+    database_host: str | None = None
+    database_port: int = 5432
+    database_name: str = "textbook"
+    auto_create_schema: bool = True
     object_store_backend: Literal["file", "s3"] = "file"
     object_store_root: Path = Path("./data/objects")
     s3_endpoint_url: str | None = None

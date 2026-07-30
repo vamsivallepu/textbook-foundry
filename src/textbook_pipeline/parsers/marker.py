@@ -215,6 +215,7 @@ class MarkerEngine:
         page_index: int,
         output: list[RawBlock],
         assets: list[RawAsset] | None = None,
+        parent_block_id: str | None = None,
     ) -> None:
         assets = assets if assets is not None else []
         for offset, node in enumerate(nodes):
@@ -262,6 +263,7 @@ class MarkerEngine:
                     RawBlock(
                         id=block_id,
                         block_type=block_type,
+                        parent_id=parent_block_id,
                         text=text,
                         html=html or None,
                         latex=latex,
@@ -274,4 +276,15 @@ class MarkerEngine:
                 )
             children = node.get("children") or []
             if isinstance(children, list):
-                self._walk_blocks(children, page_index, output, assets)
+                child_parent_id = (
+                    block_id
+                    if block_type not in {"Line", "Span", "Page", "Document"}
+                    else parent_block_id
+                )
+                self._walk_blocks(
+                    children,
+                    page_index,
+                    output,
+                    assets,
+                    child_parent_id,
+                )

@@ -5,6 +5,7 @@ context reconstruction, quality gating, and storage. Marker is the intended prim
 PyMuPDF is the lightweight deterministic engine used for development and tests.
 
 See [TEXTBOOK_PROCESSING_PIPELINE.md](TEXTBOOK_PROCESSING_PIPELINE.md) for the full architecture.
+See [AWS_DEVELOPMENT.md](docs/AWS_DEVELOPMENT.md) for the S3/RDS development environment.
 
 ## Prerequisites
 
@@ -102,3 +103,14 @@ docker compose down
 
 This Compose file is for development only. Temporal's auto-setup image must not be copied into a
 production deployment.
+
+## Database Migrations
+
+Persistent environments use Alembic rather than application-driven `create_all`:
+
+```bash
+uv run alembic upgrade head
+uv run alembic current
+```
+
+Set `PIPELINE_AUTO_CREATE_SCHEMA=false` outside isolated local tests.

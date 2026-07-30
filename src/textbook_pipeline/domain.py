@@ -35,11 +35,15 @@ class PageKind(StrEnum):
 class ElementType(StrEnum):
     HEADING = "heading"
     PARAGRAPH = "paragraph"
+    LIST = "list"
     LIST_ITEM = "list_item"
+    EXAMPLE = "example"
     EQUATION = "equation"
     INLINE_MATH = "inline_math"
     TABLE = "table"
+    TABLE_CELL = "table_cell"
     FIGURE = "figure"
+    FIGURE_GROUP = "figure_group"
     IMAGE = "image"
     CAPTION = "caption"
     CODE = "code"
@@ -93,6 +97,7 @@ class BoundingBox(BaseModel):
 class RawBlock(BaseModel):
     id: str
     block_type: str
+    parent_id: str | None = None
     text: str = ""
     bbox: BoundingBox | None = None
     html: str | None = None

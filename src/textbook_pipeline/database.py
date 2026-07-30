@@ -8,6 +8,7 @@ from typing import Any
 
 from sqlalchemy import (
     JSON,
+    URL,
     DateTime,
     Float,
     ForeignKey,
@@ -144,9 +145,10 @@ class QualityIssueRecord(Base):
 
 
 class Database:
-    def __init__(self, url: str) -> None:
-        if url.startswith("sqlite") and "///" in url:
-            raw_path = url.split("///", maxsplit=1)[1]
+    def __init__(self, url: str | URL) -> None:
+        rendered_url = str(url)
+        if rendered_url.startswith("sqlite") and "///" in rendered_url:
+            raw_path = rendered_url.split("///", maxsplit=1)[1]
             if raw_path != ":memory:":
                 Path(raw_path).parent.mkdir(parents=True, exist_ok=True)
         self.engine = create_engine(url, pool_pre_ping=True)

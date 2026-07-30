@@ -86,6 +86,73 @@ def evaluate_quality(bundle: DocumentBundle) -> DocumentBundle:
                     evidence=edge.model_dump(mode="json"),
                 )
             )
+    caption_edge_sources = {
+        edge.source_id for edge in bundle.edges if edge.edge_type == "caption_of"
+    }
+    unknown_types = Counter(
+        element.properties.get("source_block_type", "unknown")
+        for element in bundle.elements
+        if element.element_type == ElementType.UNKNOWN and element.text_normalized
+    )
+    if unknown_types:
+        issues.append(
+            QualityIssue(
+                id=str(uuid4()),
+                severity=Severity.WARNING,
+                rule="unknown_content_blocks",
+                message="non-empty parser blocks are not mapped to canonical element types",
+                evidence={"block_types": dict(unknown_types)},
+            )
+        )
+    for element in bundle.elements:
+        if element.element_type == ElementType.EQUATION:
+            if not element.text_normalized and not element.latex:
+                issues.append(
+                    QualityIssue(
+                        id=str(uuid4()),
+                        severity=Severity.WARNING,
+                        rule="empty_equation",
+                        message="equation block has neither readable text nor LaTeX",
+                        page_index=element.page_index,
+                        element_id=element.id,
+                    )
+                )
+            elif not element.latex:
+                issues.append(
+                    QualityIssue(
+                        id=str(uuid4()),
+                        severity=Severity.WARNING,
+                        rule="missing_equation_latex",
+                        message="equation block has text but no LaTeX representation",
+                        page_index=element.page_index,
+                        element_id=element.id,
+                    )
+                )
+        if (
+            element.element_type in {ElementType.FIGURE, ElementType.IMAGE}
+            and not element.asset_ids
+        ):
+            issues.append(
+                QualityIssue(
+                    id=str(uuid4()),
+                    severity=Severity.WARNING,
+                    rule="missing_visual_asset",
+                    message="visual element is not linked to an extracted asset",
+                    page_index=element.page_index,
+                    element_id=element.id,
+                )
+            )
+        if element.element_type == ElementType.CAPTION and element.id not in caption_edge_sources:
+            issues.append(
+                QualityIssue(
+                    id=str(uuid4()),
+                    severity=Severity.WARNING,
+                    rule="unlinked_caption",
+                    message="figure caption is not linked to a visual element",
+                    page_index=element.page_index,
+                    element_id=element.id,
+                )
+            )
     bundle.quality_issues = issues
     if any(issue.severity == Severity.ERROR for issue in issues):
         bundle.status = RunStatus.FAILED

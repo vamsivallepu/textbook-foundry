@@ -20,11 +20,14 @@ from textbook_pipeline.domain import (
 TYPE_MAP = {
     "sectionheader": ElementType.HEADING,
     "text": ElementType.PARAGRAPH,
+    "listgroup": ElementType.LIST,
     "textinlinemath": ElementType.INLINE_MATH,
     "listitem": ElementType.LIST_ITEM,
     "equation": ElementType.EQUATION,
     "table": ElementType.TABLE,
+    "tablecell": ElementType.TABLE_CELL,
     "figure": ElementType.FIGURE,
+    "figuregroup": ElementType.FIGURE_GROUP,
     "picture": ElementType.IMAGE,
     "caption": ElementType.CAPTION,
     "code": ElementType.CODE,
@@ -44,6 +47,27 @@ def asset_id_for(document_version_id: str, source_asset_id: str, sha256: str) ->
 
 def normalize_text(value: str) -> str:
     return re.sub(r"\s+", " ", unicodedata.normalize("NFC", value)).strip()
+
+
+def _resolved_element_type(block_type: str, normalized_text: str) -> ElementType:
+    element_type = TYPE_MAP.get(block_type.lower(), ElementType.UNKNOWN)
+    if element_type == ElementType.CAPTION and re.match(
+        r"^example\s+\d+\b",
+        normalized_text,
+        flags=re.IGNORECASE,
+    ):
+        return ElementType.EXAMPLE
+    return element_type
+
+
+def _is_figure_caption(text: str) -> bool:
+    return bool(
+        re.match(
+            r"^(?:fig(?:ure)?s?\.?)\s*\d",
+            text,
+            flags=re.IGNORECASE,
+        )
+    )
 
 
 def normalize_document(
@@ -103,7 +127,17 @@ def normalize_document(
     reading_order = 0
     for raw_page in sorted(raw.pages, key=lambda page: page.index):
         page_id = page_ids[raw_page.index]
-        page_visual_ids: list[str] = []
+        raw_element_ids = {
+            block.id: _stable_id(
+                document_version_id,
+                raw_page.index,
+                block.block_type,
+                block.id,
+                normalize_text(block.text),
+            )
+            for block in raw_page.blocks
+        }
+        page_elements: list[CanonicalElement] = []
         page = CanonicalPage(
             id=page_id,
             index=raw_page.index,
@@ -112,19 +146,15 @@ def normalize_document(
             kind=raw_page.kind,
         )
         for block in raw_page.blocks:
-            element_type = TYPE_MAP.get(block.block_type.lower(), ElementType.UNKNOWN)
             normalized = normalize_text(block.text)
-            element_id = _stable_id(
-                document_version_id,
-                raw_page.index,
-                block.block_type,
-                block.id,
-                normalized,
-            )
+            element_type = _resolved_element_type(block.block_type, normalized)
+            element_id = raw_element_ids[block.id]
             if element_type == ElementType.HEADING and normalized:
                 section_path = [normalized]
                 current_heading_id = element_id
-            parent_id = current_heading_id if current_heading_id != element_id else None
+            parent_id = raw_element_ids.get(block.parent_id or "")
+            if parent_id is None and current_heading_id != element_id:
+                parent_id = current_heading_id
             element = CanonicalElement(
                 id=element_id,
                 document_version_id=document_version_id,
@@ -155,14 +185,8 @@ def normalize_document(
                 properties={"source_block_type": block.block_type, **block.properties},
             )
             elements.append(element)
+            page_elements.append(element)
             page.element_ids.append(element_id)
-            if element_type in {
-                ElementType.EQUATION,
-                ElementType.FIGURE,
-                ElementType.IMAGE,
-                ElementType.TABLE,
-            }:
-                page_visual_ids.append(element_id)
             if previous_element_id:
                 edges.append(
                     CanonicalEdge(
@@ -191,23 +215,36 @@ def normalize_document(
                         target_id=element_id,
                     )
                 )
-            if element_type == ElementType.CAPTION and page_visual_ids:
-                target_id = page_visual_ids[-1]
+            previous_element_id = element_id
+            reading_order += 1
+        visual_elements = [
+            element
+            for element in page_elements
+            if element.element_type in {ElementType.FIGURE, ElementType.IMAGE}
+        ]
+        for caption in page_elements:
+            if caption.element_type != ElementType.CAPTION or not _is_figure_caption(
+                caption.text_normalized
+            ):
+                continue
+            if visual_elements:
+                target = min(
+                    visual_elements,
+                    key=lambda element: abs(element.reading_order - caption.reading_order),
+                )
                 edges.append(
                     CanonicalEdge(
                         id=_stable_id(
                             document_version_id,
                             EdgeType.CAPTION_OF,
-                            element_id,
-                            target_id,
+                            caption.id,
+                            target.id,
                         ),
                         edge_type=EdgeType.CAPTION_OF,
-                        source_id=element_id,
-                        target_id=target_id,
+                        source_id=caption.id,
+                        target_id=target.id,
                     )
                 )
-            previous_element_id = element_id
-            reading_order += 1
         pages.append(page)
     return DocumentBundle(
         document_version_id=document_version_id,
